@@ -12,7 +12,7 @@ const NPUB = "npub1sdu5mlj362e8vqvf079hxk477zhurhgf290e0f07yqevrervvcmqkwq2gl";
 const NAMES = { alru: PUBKEY, security: "e3a80522a1f95bd453e76d25c4954738af8ece4eaede207da0bed1640b5ea001",
   "ncc-1701-a": "d603067716e13d6c65af933ab7c5a63d2f04179703cd7b37d090211f044c7251",   // Captain's log bot
   satdate: "d137ac153a59e9dcd1dbb4586a3eb75e95e0ef94404fa5437311f20f43374fc7",   // FIPS node NCC1701D, serves the Satdate mirror on the mesh (2026-12-26)
-  satis: "77a70c47994411730c76188c226af6276b5cce3cc5a8c5303b120dd837647805" };   // Satis receipts bot on ruxal (satis_inbox.py, 2026-12-29)
+  satis: "3f35560969b54205a84824cd50fb1323fd6152845a0bf4305831909fdb42dc8e" };   // Satis: signs the satis.ruxit.tech nsite + sends receipts (satis_inbox.py on ruxal), one key since 2026-12-29
 // NIP-05 relay hints for every name (alru, security, ncc-1701-a): the write relays of their lists (2026-12-20).
 const RELAYS = ["wss://nostr.ln.ruxit.tech", "wss://relay.primal.net", "wss://relay.btcforplebs.com", "wss://relay.nos.social"];
 // The profile page reads from visitors' browsers, so it may use more relays than the hints (nos.lol holds older notes).
