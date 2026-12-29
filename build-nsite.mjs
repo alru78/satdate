@@ -56,8 +56,18 @@ profile = finish(profile, p.csp, ORIGIN + "/", "", { "connect-src": ORIGIN });
 
 // Satdate
 let s = await render("/satdate");
+// a static copy must not keep the build day's quote: pick today's quote right on load (the Worker renders it per request),
+// and keep the build time out of the link preview so a rebuild only changes the page when something real changed
+const QOLD = 'if(day<0)day=D;\n      else if(D!==day){';
+if (s.html.split(QOLD).length !== 2) throw new Error("quote switch code not found");
+s.html = s.html.replace(QOLD, "if(D!==day){");
+s.html = s.html.replace(/content="Satdate \d+@\d{3}"/g, 'content="Satdate"').replace(/og\.png\?lt=\d+-\d{3}&(amp;)?v=/g, "og.png?v=");
+if (/Satdate \d+@\d{3}"|og\.png\?lt=/.test(s.html)) throw new Error("build time still in the link preview");
+// the emblem tooltip names the current block: keep only the epoch, so the copy does not change with every block
+s.html = s.html.replace(/( title="Halving epoch \d+) · block [\d,]+ \(mempool\.ruxit\.tech\)/, "$1");
+if (!/class="ep" title="Halving epoch \d+ · /.test(s.html)) throw new Error("halving epoch emblem missing");
 const satdate = finish(s.html, s.csp, ORIGIN + "/satdate",
-  `This copy of Satdate lives on Nostr (nsite) and Blossom servers. The original, with a fresh quote every day, is at <a href="${ORIGIN}/satdate">ruxit.tech/satdate</a>.`, {});
+  "This copy of Satdate lives on Nostr (nsite) and Blossom servers and shows a new quote every day.", {});
 
 // deadhop client bundle (pinned)
 const dh = Buffer.from(await (await get(ORIGIN + DH_PATH)).arrayBuffer());

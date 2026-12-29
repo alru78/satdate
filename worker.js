@@ -568,7 +568,7 @@ function validQuoteDoc(d) {
     (q.by === undefined || (q.by && typeof q.by === "object" && Object.keys(q.by).every((k) => ["pubkey", "npub", "name"].includes(k)) &&
       /^[0-9a-f]{64}$/.test(q.by.pubkey) && /^npub1[02-9ac-hj-np-z]{58}$/.test(q.by.npub) && str(q.by.name, 64))));
 }
-// Current halving epoch for the Satdate header: block height from mempool.space (Worker side, cached 5 min per isolate).
+// Current halving epoch for the Satdate header (block height from MEMPOOL below, else the fixed EPOCH).
 // Epoch n covers blocks (n-1)*210000 .. n*210000-1; shown as Latin ordinal, e.g. "Epocha Quinta" (Roman numeral past the list).
 const LATIN_ORD = ["Prima", "Secunda", "Tertia", "Quarta", "Quinta", "Sexta", "Septima", "Octava", "Nona", "Decima",
   "Undecima", "Duodecima", "Tertia decima", "Quarta decima", "Quinta decima", "Sexta decima", "Septima decima",
@@ -590,18 +590,22 @@ const EPOCH_BADGE = {
       '<path d="M26 32C21 31 17 28 14.5 25.5C12.5 27 11.5 31 11 35"/><path d="M21.5 14C27 14 30 20 28 26.5C26 28.5 21.5 27.5 19.5 24"/>' +
       '<path d="M13.5 26C11.5 27.5 9.5 28 8 27.5"/><circle cx="14" cy="17" r="0.8" fill="currentColor" stroke="none"/></svg>' },
 };
+// Block height from the user's own mempool instance (2026-12-29: never mempool.space), cached 5 min per isolate.
+// If it does not answer, EPOCH is used. Epoch 5 began with the 4th halving at block 840,000 (2024-04-20); epoch 6 begins at
+// block 1,050,000, expected around spring 2028 -> set EPOCH = 6 then (EPOCH_BADGE can get a 6th legion).
+const MEMPOOL = "https://mempool.ruxit.tech";
+const EPOCH = 5;
 let tip = { at: 0, height: 0 };
 async function epochLabel() {
   if (Date.now() - tip.at > 300000) {
     try {
-      const r = await fetch("https://mempool.space/api/blocks/tip/height", { signal: AbortSignal.timeout(1500), cf: { cacheTtl: 300 } });
+      const r = await fetch(MEMPOOL + "/api/blocks/tip/height", { signal: AbortSignal.timeout(1500), cf: { cacheTtl: 300 } });
       const h = r.ok ? parseInt(await r.text(), 10) : NaN;
       if (h >= 980000 && h < 10000000) tip = { at: Date.now(), height: h };
-    } catch (e) { /* keep the last value, or show nothing */ }
+    } catch (e) { /* keep the last value, else EPOCH */ }
   }
-  if (!tip.height) return "";
-  const n = Math.floor(tip.height / 210000) + 1, ord = LATIN_ORD[n - 1], badge = EPOCH_BADGE[n];
-  return '<span class="ep" title="Halving epoch ' + n + ' · block ' + tip.height.toLocaleString("en-US") + ' (mempool.space)' +
+  const n = tip.height ? Math.floor(tip.height / 210000) + 1 : EPOCH, ord = LATIN_ORD[n - 1], badge = EPOCH_BADGE[n];
+  return '<span class="ep" title="Halving epoch ' + n + (tip.height ? ' · block ' + tip.height.toLocaleString("en-US") + ' (mempool.ruxit.tech)' : "") +
     (badge ? " · " + badge.title : "") + '">' + (badge ? badge.svg : "") + "<span>Epocha " + (ord || roman(n)) +
     (badge ? "<small>" + badge.name + "</small>" : "") + "</span></span>";
 }
@@ -779,7 +783,7 @@ Picard · TNG · The Drumhead</pre>
 
   <section class="glass">
     <h2><b>02</b>Check it yourself</h2>
-    <p>Nothing here depends on this site. The start is public: any block explorer shows block 0 and its date, e.g. <a href="https://mempool.space/block/000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f" rel="noopener noreferrer">mempool.space · block 0</a>. The beats are Swatch's own definition from 1998: <a href="https://en.wikipedia.org/wiki/Swatch_Internet_Time" rel="noopener noreferrer">Swatch Internet Time</a>.</p>
+    <p>Nothing here depends on this site. The start is public: any block explorer shows block 0 and its date, e.g. <a href="https://mempool.ruxit.tech/block/000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f" rel="noopener noreferrer">mempool.ruxit.tech · block 0</a>. The beats are Swatch's own definition from 1998: <a href="https://en.wikipedia.org/wiki/Swatch_Internet_Time" rel="noopener noreferrer">Swatch Internet Time</a>.</p>
 <pre>// JavaScript
 const t = Date.now() + 3600e3;               // BMT = UTC+1
 const D = Math.floor(t / 864e5) - 14247;     // 14247 = 2009-01-03
