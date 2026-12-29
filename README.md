@@ -40,3 +40,8 @@ Bindings the Worker expects: KV namespace `LEDGER`, secret `LEDGER_TOKEN`.
 
 - nsite: https://site.ruxit.tech/satdate (rebuilt from the live page)
 - FIPS mesh: a mesh-only mirror on the public node NCC1701D, synced every 3 hours
+
+## Maintainer
+
+A Rux on Nostr: `alru@ruxit.tech` (NIP-05) ·
+[npub1sdu5mlj362e8vqvf079hxk477zhurhgf290e0f07yqevrervvcmqkwq2gl](https://njump.me/npub1sdu5mlj362e8vqvf079hxk477zhurhgf290e0f07yqevrervvcmqkwq2gl)
