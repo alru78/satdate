@@ -1,3 +1,4 @@
 .DS_Store
 satdate-wasm/*.wasm
 site/
+site-satdate/

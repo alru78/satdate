@@ -6,7 +6,7 @@
 //   - canonical link + a note that this copy lives on Nostr
 //   - today's quote comes from the live quote list (https://ruxit.tech/satdate/quotes.json)
 //   - the deadhop client bundle is fetched from ruxit.tech and checked against DH_JS_SHA256 in worker.js
-// Usage: node build-nsite.mjs            (writes site/)
+// Usage: node build-nsite.mjs            (writes site/ for site.ruxit.tech and site-satdate/ for satdate.ruxit.tech)
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -63,6 +63,15 @@ const satdate = finish(s.html, s.csp, ORIGIN + "/satdate",
 const dh = Buffer.from(await (await get(ORIGIN + DH_PATH)).arrayBuffer());
 const dhSha = createHash("sha256").update(dh).digest("hex");
 if (dhSha !== DH_SHA) throw new Error("deadhop bundle hash " + dhSha + " != pinned " + DH_SHA);
+
+// Satdate as its own nsite (satdate.ruxit.tech, own key): the same page at the root; "/" links go back to ruxit.tech
+const satdateRoot = satdate.replaceAll('href="/"', `href="${ORIGIN}/"`);
+const out2 = join(here, "site-satdate");
+mkdirSync(join(out2, dirname(DH_PATH)), { recursive: true });
+writeFileSync(join(out2, "index.html"), satdateRoot);
+writeFileSync(join(out2, DH_PATH), dh);
+for (const f of ["index.html", DH_PATH.slice(1)])
+  console.log(("satdate.ruxit.tech /" + f).padEnd(36), createHash("sha256").update(readFileSync(join(out2, f))).digest("hex").slice(0, 16), readFileSync(join(out2, f)).length, "bytes");
 
 const out = join(here, "site");
 mkdirSync(join(out, dirname(DH_PATH)), { recursive: true });
