@@ -26,6 +26,7 @@ const LN = {
   alru: "https://lnb.ruxit.tech/.well-known/lnurlp/alru",
   security: "https://lnb.ruxit.tech/.well-known/lnurlp/security",
   "ncc-1701-a": "https://lnb.ruxit.tech/.well-known/lnurlp/ncc-1701-a",   // Captain's log bot, LNbits wallet NCC-1701-A (2026-12-28)
+  satis: "https://lnb.ruxit.tech/.well-known/lnurlp/satis",   // Satis account, LNbits wallet Satis, pay link CLDLuZ with zaps (2026-12-30)
 };
 const LN_ADDRESS = "alru@ruxit.tech";
 
