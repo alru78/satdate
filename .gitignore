@@ -2,3 +2,4 @@
 satdate-wasm/*.wasm
 site/
 site-satdate/
+napplet/dist/

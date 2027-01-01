@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
+<title>Satdate napplet · local test shell</title>
+<style>
+body{margin:0;background:#111;color:#ccc;font:13px/1.4 ui-monospace,Menlo,monospace;display:grid;grid-template-columns:minmax(360px,600px) 1fr;min-height:100vh}
+iframe{width:100%;height:100vh;border:0;border-right:1px solid #333;background:#000}
+#log{padding:10px;white-space:pre-wrap;overflow:auto;height:100vh;box-sizing:border-box}
+#log b{color:#ff9b45}
+</style>
+</head>
+<body>
+<iframe id="f" sandbox="allow-scripts" title="Satdate napplet"></iframe>
+<div id="log"><b>Local test shell</b> (not a conformant NIP-5D shell: no manifest/Blossom verification, no signer).
+artifact sha256 __SHA__
+</div>
+<script>
+"use strict";
+const ARTIFACT = __ARTIFACT__;
+const RELAYS = ["wss://nostr.ln.ruxit.tech", "wss://relay.primal.net"]; // NCC-1701-A write relays (kind 10002)
+const log = (s) => { document.getElementById("log").append(s + "\n"); };
+
+// Injected into the napplet document before its own scripts (outside the hashed artifact bytes)
+const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; worker-src 'none'; child-src 'none'; frame-src 'none'; media-src 'none'; object-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">`;
+const BOOT = `<script>(function(){
+  var ch = new MessageChannel(), port = ch.port1, n = 0, wait = {};
+  port.onmessage = function(e){ var m = e.data || {}; var w = wait[m.id]; if (!w) return; delete wait[m.id]; w(m); };
+  function call(type, body){ return new Promise(function(res){ var id = "m" + (++n); wait[id] = res; body.type = type; body.id = id; port.postMessage(body); }); }
+  window.parent.postMessage({ type: "napplet.hello" }, "*", [ch.port2]);
+  var ns = {
+    outbox: {
+      query: function(filters, options){ return call("outbox.query", { filters: filters, options: options }).then(function(m){ return { events: m.events || [], incomplete: m.incomplete, error: m.error }; }); },
+      publish: function(event, options){ return call("outbox.publish", { event: event, options: options }).then(function(m){ return { ok: m.ok, event: m.event, relays: m.relays, error: m.error }; }); }
+    },
+    link: { open: function(url, options){ return call("link.open", { url: url, options: options }).then(function(m){ if (m.status !== "opened") throw new Error(m.error || "denied"); return { status: m.status }; }); } }
+  };
+  Object.defineProperty(window, "napplet", { value: Object.freeze(ns), writable: false, configurable: false });
+})();<\/script>`;
+
+function query(filters, timeoutMs) {
+  return new Promise((resolve) => {
+    const seen = new Map(); let open = RELAYS.length;
+    const done = () => { resolve({ events: [...seen.values()].map((event) => ({ event })), incomplete: open > 0 }); };
+    const timer = setTimeout(done, timeoutMs || 6000);
+    for (const url of RELAYS) {
+      let ws; try { ws = new WebSocket(url); } catch (e) { open--; continue; }
+      ws.onopen = () => ws.send(JSON.stringify(["REQ", "s", ...filters]));
+      ws.onmessage = (e) => {
+        const m = JSON.parse(e.data);
+        if (m[0] === "EVENT") seen.set(m[2].id, m[2]);
+        if (m[0] === "EOSE" || m[0] === "CLOSED") { ws.close(); if (--open === 0) { clearTimeout(timer); done(); } }
+      };
+      ws.onerror = () => { if (--open === 0) { clearTimeout(timer); done(); } };
+    }
+  });
+}
+
+const f = document.getElementById("f");
+let bound = null;
+window.addEventListener("message", (e) => {
+  if (e.source !== f.contentWindow || bound || !e.data || e.data.type !== "napplet.hello" || e.ports.length !== 1) return;
+  bound = e.ports[0];
+  log("napplet.hello: port bound");
+  bound.onmessage = async (ev) => {
+    const m = ev.data || {};
+    log("← " + m.type + " " + JSON.stringify(m.filters || m.event || m.url || ""));
+    if (m.type === "outbox.query") {
+      const r = await query([].concat(m.filters), m.options && m.options.timeoutMs);
+      log("→ " + r.events.length + " event(s)" + (r.incomplete ? " (incomplete)" : ""));
+      bound.postMessage({ type: "outbox.query.result", id: m.id, ...r });
+    } else if (m.type === "outbox.publish") {
+      log("→ NOT signed or sent (test shell). Would publish:\n" + JSON.stringify(m.event, null, 1) + "\noptions " + JSON.stringify(m.options));
+      bound.postMessage({ type: "outbox.publish.result", id: m.id, ok: false, error: "test shell does not sign" });
+    } else if (m.type === "link.open") {
+      log("→ would open " + m.url);
+      bound.postMessage({ type: "link.open.result", id: m.id, status: "denied", error: "test shell" });
+    }
+  };
+});
+f.srcdoc = ARTIFACT.replace("<head>", "<head>" + CSP + BOOT);
+</script>
+</body>
+</html>

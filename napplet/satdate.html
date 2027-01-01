@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Satdate</title>
+<meta name="description" content="Satdate D@B: days since the Bitcoin genesis block @ Swatch .beats, the Star Trek quote of the day from NCC-1701-A, a form to suggest a quote (signed by your shell), and a BOLT12 tip.">
+<meta name="napplet-id" content="satdate">
+<meta name="napplet-archetype" content="clock">
+<meta name="napplet-requires" content="outbox">
+<meta name="napplet-optional" content="link">
+<meta name="napplet-source" content="__SOURCE__">
+<meta name="napplet-server" content="__SERVER__">
+<style>
+:root{--bg:#000105;--glass:rgba(8,22,38,.55);--edge:rgba(110,210,255,.28);--cyan:#5fd6ff;--ice:#e4f6ff;--text:#b9d3e6;--dim:#6f8ca3;--orange:#ff9b45;--red:#ff5a63;
+--sans:"Avenir Next","Helvetica Neue","Segoe UI",Roboto,Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;color:var(--text);font:300 15px/1.6 var(--sans);padding:14px;
+background:radial-gradient(ellipse at 50% -10%,rgba(30,90,150,.22),transparent 60%),var(--bg)}
+main{max-width:560px;margin:0 auto;display:grid;gap:12px}
+section{background:var(--glass);border:1px solid var(--edge);border-radius:14px;padding:16px 18px}
+h1,h2{margin:0;font-weight:400;letter-spacing:.24em;text-transform:uppercase}
+h1{font-size:11px;color:var(--dim)}
+h2{font-size:10.5px;color:var(--cyan);margin-bottom:10px}
+.clock{font:200 44px/1.1 var(--mono);color:var(--ice);letter-spacing:.02em;margin:6px 0 2px}
+.clock .at{color:var(--orange)}
+.fine{font-size:12px;color:var(--dim);margin:6px 0 0}
+blockquote{margin:0 0 10px;font:300 17px/1.55 var(--sans);color:var(--ice);font-style:italic}
+cite{display:block;font:400 10.5px/1.7 var(--sans);font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+cite b{display:block;font-weight:500;color:var(--cyan)}
+label{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:10px 0 4px}
+input,select,textarea{width:100%;background:rgba(0,0,0,.35);color:var(--ice);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font:300 14px/1.4 var(--sans)}
+textarea{resize:vertical;min-height:58px}
+.offer{max-height:5.2em;overflow:auto;user-select:all}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+pre{white-space:pre-wrap;word-break:break-all;background:rgba(0,0,0,.35);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font:12px/1.45 var(--mono);color:var(--text);margin:8px 0}
+button{padding:9px 16px;border-radius:20px;border:1px solid var(--orange);background:none;color:var(--orange);font:500 11px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;cursor:pointer;margin-top:10px}
+button:hover:not(:disabled){background:var(--orange);color:#050d17}
+button:disabled{opacity:.45;cursor:default}
+details summary{cursor:pointer;color:var(--cyan);font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;list-style:none}
+details summary::before{content:"+ ";color:var(--orange)}details[open] summary::before{content:"\2212 "}
+.tip{display:grid;grid-template-columns:1fr 130px;gap:14px;align-items:start}
+.tip svg{width:130px;height:130px;border-radius:8px}
+.ok{color:var(--cyan)}.err{color:var(--red)}
+a{color:var(--cyan);cursor:pointer;text-underline-offset:3px}
+@media (max-width:460px){.tip{grid-template-columns:1fr}.clock{font-size:36px}}
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1>&#8383; Satdate</h1>
+    <div class="clock" id="sd" aria-live="off">&nbsp;</div>
+    <p class="fine">Days since the Bitcoin genesis block (3 January 2009 = day 0) <span class="at">@</span> Swatch .beats (1000 a day, Biel Mean Time, UTC+1). Computed in this napplet, nothing fetched. <span id="utc"></span></p>
+  </section>
+
+  <section>
+    <h2>Captain's log &middot; quote of the day</h2>
+    <div id="q"><p class="fine">Reading the latest log from NCC-1701-A&hellip;</p></div>
+  </section>
+
+  <section>
+    <details id="sg">
+      <summary>Suggest a quote</summary>
+      <p class="fine">Word for word as spoken in The Original Series, The Next Generation, Voyager or Strange New Worlds. Your shell signs the note with your key; every suggestion is checked against the transcript and approved by hand.</p>
+      <label for="ql">The line</label>
+      <textarea id="ql" maxlength="300" placeholder="Vigilance, Mister Worf, that is the price we have to continually pay."></textarea>
+      <div class="row">
+        <div><label for="qs">Speaker</label><input id="qs" maxlength="60" placeholder="Picard"></div>
+        <div><label for="qr">Series</label><select id="qr"><option>TOS</option><option selected>TNG</option><option>VOY</option><option>SNW</option></select></div>
+      </div>
+      <label for="qe">Episode</label><input id="qe" maxlength="80" placeholder="The Drumhead">
+      <pre id="qp" style="word-break:normal;overflow-wrap:anywhere"></pre>
+      <button id="qb" type="button" disabled>Sign and post</button>
+      <p class="fine" id="qst" aria-live="polite"></p>
+    </details>
+  </section>
+
+  <section>
+    <h2>Tip in sats &middot; BOLT12</h2>
+    <div class="tip">
+      <div>
+        <p class="fine" style="margin-top:0">Satdate is free. A tip is a gift, <em>causa donandi</em>: given for its own sake, nothing owed in return. Any amount, straight to the node behind the page.</p>
+        <pre id="offer" class="offer" tabindex="0" aria-label="BOLT12 offer, select to copy">__OFFER__</pre>
+        <p class="fine">Needs a wallet that pays BOLT12 offers (Phoenix, Zeus, Core Lightning). On-chain tips: <a id="web" data-href="https://ruxit.tech/satdate">ruxit.tech/satdate</a></p>
+      </div>
+      __QR__
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+"use strict";
+var BOT = "d603067716e13d6c65af933ab7c5a63d2f04179703cd7b37d090211f044c7251"; // NCC-1701-A
+var N = window.napplet || {};
+var $ = function(id){ return document.getElementById(id); };
+var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
+
+// Satdate: same formula as ruxit.tech/satdate (BMT = UTC+1, day 0 = 2009-01-03)
+function satdate(ms){ var t = ms + 3600000; return { d: Math.floor(t / 86400000) - 14247, b: Math.floor(t % 86400000 / 86400) }; }
+function tick(){
+  var s = satdate(Date.now());
+  $("sd").innerHTML = s.d + '<span class="at">@</span>' + String(s.b).padStart(3, "0");
+  $("utc").textContent = "Now " + new Date().toISOString().slice(11, 16) + " UTC.";
+}
+tick(); setInterval(tick, 1000);
+
+// Links: a napplet may not navigate; the shell opens them (NAP link) or the URL is shown as text
+$("web").onclick = function(){
+  var u = this.getAttribute("data-href");
+  if (N.link && N.link.open) N.link.open(u, { label: "Satdate page" }).catch(function(){});
+  else this.textContent = u;
+};
+
+// Quote of the day: the newest daily post of NCC-1701-A (kind 1, #startrek), read through the shell's outbox routing
+function showQuote(ev){
+  var L = ev.content.split("\n");
+  var head = /Satdate (\d+)@(\d{3})/.exec(L[0] || "");
+  var sd = /Stardate ([\d.]+) · (.+)/.exec(L[1] || "");
+  var line = "", who = "", by = "";
+  for (var i = 2; i < L.length; i++) {
+    var l = L[i].trim();
+    if (!line && /^["\u201C].+["\u201D]$/.test(l)) line = l.slice(1, -1);
+    else if (line && !who && /^— /.test(l)) who = l.slice(2);
+    else if (/^Contributed by /.test(l)) by = l.replace(/^Contributed by /, "").replace(/^nostr:/, "");
+  }
+  if (!line || !head) return false;
+  var today = satdate(Date.now()).d === +head[1];
+  $("q").innerHTML = "<blockquote>" + esc(line) + "</blockquote><cite><b>" + esc(who) + "</b>" +
+    (sd ? "Stardate " + esc(sd[1]) + " · " + esc(sd[2]) : "") + "</cite>" +
+    '<p class="fine">' + (today ? "Today's log" : "Latest log") + ", Satdate " + head[1] + "@" + head[2] +
+    (by ? " · contributed by " + esc(by.slice(0, 20)) + "…" : "") + "</p>";
+  return true;
+}
+if (N.outbox && N.outbox.query) {
+  N.outbox.query([{ kinds: [1], authors: [BOT], "#t": ["startrek"], limit: 3 }], { timeoutMs: 6000 }).then(function(r){
+    var evs = (r.events || []).map(function(x){ return x.event; }).filter(function(e){ return e && e.pubkey === BOT && e.kind === 1; });
+    evs.sort(function(a, b){ return b.created_at - a.created_at; });
+    for (var i = 0; i < evs.length; i++) if (showQuote(evs[i])) return;
+    $("q").innerHTML = '<p class="fine">No log found on the relays your shell asked' + (r.error ? " (" + esc(r.error) + ")" : "") + ".</p>";
+  }).catch(function(e){ $("q").innerHTML = '<p class="fine err">Could not read the log: ' + esc(e.message || e) + "</p>"; });
+} else {
+  $("q").innerHTML = '<p class="fine">This shell gives the napplet no relay access (NAP outbox), so the log can\'t be read here.</p>';
+}
+
+// Suggest a quote: builds the #satquote note the collector expects; the shell signs and sends it
+function note(){
+  var l = $("ql").value.trim().replace(/^["\u201C]|["\u201D]$/g, "").replace(/\s+/g, " ");
+  var s = $("qs").value.trim(), e = $("qe").value.trim(), r = $("qr").value;
+  if (l.length < 5 || !s || !e) return null;
+  return '#satquote\n"' + l + '"\n' + s + " · " + r + " · " + e;
+}
+function preview(){
+  var n = note();
+  $("qp").textContent = n || "#satquote\n\"…\"\nspeaker · series · episode";
+  $("qb").disabled = !n || !(N.outbox && N.outbox.publish);
+}
+["ql", "qs", "qe", "qr"].forEach(function(id){ $(id).addEventListener("input", preview); });
+preview();
+if (!(N.outbox && N.outbox.publish)) $("qst").textContent = "Posting needs a shell that signs for napplets (NAP outbox). Or post the note above from any Nostr client.";
+$("qb").onclick = function(){
+  var n = note(); if (!n) return;
+  var b = this; b.disabled = true; $("qst").className = "fine"; $("qst").textContent = "Waiting for your shell to sign…";
+  N.outbox.publish(
+    { kind: 1, content: n, tags: [["t", "satquote"], ["p", BOT]], created_at: Math.floor(Date.now() / 1000) },
+    { toInboxes: [BOT] }
+  ).then(function(res){
+    if (res && res.ok) {
+      var okr = res.relays ? Object.keys(res.relays).filter(function(k){ return res.relays[k]; }).length : 0;
+      $("qst").className = "fine ok";
+      $("qst").textContent = "Posted" + (okr ? " to " + okr + " relay" + (okr > 1 ? "s" : "") : "") + ". It will be checked by hand; an accepted quote runs on the next free day.";
+      $("ql").value = ""; preview();
+    } else {
+      $("qst").className = "fine err"; $("qst").textContent = "Not posted: " + ((res && res.error) || "declined"); b.disabled = false;
+    }
+  }).catch(function(e){ $("qst").className = "fine err"; $("qst").textContent = "Not posted: " + (e.message || e); b.disabled = false; });
+};
+})();
+</script>
+</body>
+</html>
