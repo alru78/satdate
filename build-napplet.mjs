@@ -5,6 +5,7 @@
 //        napplet/dist/manifest.json (unsigned kind 35129 template) and
 //        napplet/dist/test-shell.html (local test shell, NOT a conformant NIP-5D shell).
 // Usage: node build-napplet.mjs
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -39,6 +40,21 @@ mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "index.html"), html);
 const sha = createHash("sha256").update(html, "utf8").digest("hex");
 
+// Source: the committed repo as a git archive (carries LICENSE), pinned by commit and sha256. Only from a clean tree,
+// so the archive is exactly the commit named in the manifest.
+const git = (...a) => execFileSync("git", ["-C", here, ...a]);
+const dirty = git("status", "--porcelain").toString().trim();
+const commit = git("rev-parse", "HEAD").toString().trim();
+let sourceTags = [];
+if (dirty) console.warn("working tree not clean: no source-commit / source-archive tags\n" + dirty);
+else {
+  const tgz = git("archive", "--format=tar.gz", "--prefix=satdate/", commit);
+  const tsha = createHash("sha256").update(tgz).digest("hex");
+  writeFileSync(join(out, "source.tar.gz"), tgz);
+  sourceTags = [["source-commit", commit], ["source-archive", `${SERVER}/${tsha}.tar.gz`, tsha, "application/gzip"]];
+  console.log("napplet/dist/source.tar.gz " + tgz.length + " bytes  sha256 " + tsha + "  commit " + commit.slice(0, 12));
+}
+
 const meta = (name) => [...html.matchAll(new RegExp(`<meta name="${name}" content="([^"]*)">`, "g"))].map((m) => m[1]);
 const manifest = {
   kind: 35129,
@@ -52,6 +68,7 @@ const manifest = {
     ["server", SERVER],
     ["title", "Satdate"],
     ["source", SOURCE],
+    ...sourceTags,
   ],
 };
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
